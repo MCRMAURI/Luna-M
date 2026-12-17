@@ -102,7 +102,7 @@ fn app_sorting_picker_supports_remote_pointer_and_parent_navigation() {
         state.activate();
         assert_eq!(state.subpage, Some(Subpage::AppSorting));
         let rendered = scene(&state);
-        for label in ["Alphabetically", "Usage count"] {
+        for label in ["Alphabetically", "Manual", "Automatic"] {
             assert!(rendered.draw.iter().any(|draw| matches!(draw,
                 Draw::Text(text, ..) if text == label)));
         }
@@ -110,15 +110,75 @@ fn app_sorting_picker_supports_remote_pointer_and_parent_navigation() {
         state.navigate(Direction::Down);
         assert_eq!(state.focus, Target::Choice(1));
         state.navigate(Direction::Down);
+        assert_eq!(state.focus, Target::Choice(2));
+        state.navigate(Direction::Down);
         assert_eq!(state.focus, Target::Choice(0));
+        state.navigate(Direction::Down);
         state.navigate(Direction::Down);
         assert_eq!(state.activate(), [Effect::Save]);
         assert_eq!(state.preferences.app_sorting, AppSorting::Usage);
         assert_eq!(state.focus, Target::Setting(10));
         assert_eq!(state.subpage, Some(Subpage::AppDrawer));
         state.activate();
-        assert_eq!(state.focus, Target::Choice(1));
+        assert_eq!(state.focus, Target::Choice(2));
         state.back();
         assert_eq!(state.focus, Target::Setting(10));
     }
+}
+
+#[test]
+fn manual_sorting_follows_the_saved_order_and_puts_new_apps_last() {
+    let mut state = fixture();
+    state.preferences.app_sorting = AppSorting::Manual;
+    state.preferences.app_order = vec!["d".into(), "z".into(), "c".into()];
+    assert_eq!(
+        ids(state.apps()),
+        ["f2", "f1", "d", "z", "c", "a1", "a2", "b"]
+    );
+    let loaded: Preferences =
+        serde_json::from_slice(&serde_json::to_vec(&state.preferences).unwrap()).unwrap();
+    assert_eq!(loaded.app_sorting, AppSorting::Manual);
+    assert_eq!(loaded.app_order, state.preferences.app_order);
+}
+
+#[test]
+fn manual_move_swaps_non_favorites_saves_and_keeps_favorites_in_place() {
+    let mut state = fixture();
+    state.preferences.app_sorting = AppSorting::Manual;
+    state.moving = Some("b".into());
+    assert_eq!(state.navigate(Direction::Left), [Effect::Save]);
+    assert_eq!(
+        ids(state.apps()),
+        ["f2", "f1", "a1", "b", "a2", "c", "d", "z"]
+    );
+    state.moving = Some("z".into());
+    assert_eq!(state.navigate(Direction::Left), [Effect::Save]);
+    assert_eq!(state.navigate(Direction::Left), [Effect::Save]);
+    assert_eq!(
+        ids(state.apps()),
+        ["f2", "f1", "a1", "b", "a2", "z", "c", "d"]
+    );
+    assert_eq!(ids(state.favorite_apps()), ["f2", "f1"]);
+    state.moving = Some("a1".into());
+    assert!(state.navigate(Direction::Left).is_empty());
+}
+
+#[test]
+fn automatic_sorting_rewards_recent_launches_and_still_values_frequency() {
+    let mut state = fixture();
+    state.preferences.app_sorting = AppSorting::Usage;
+    state.preferences.app_launch_counts.clear();
+    state.record_app_launch("c");
+    state.record_app_launch("d");
+    assert_eq!(
+        ids(state.apps()),
+        ["f2", "f1", "d", "c", "a1", "a2", "b", "z"]
+    );
+    state.record_app_launch("c");
+    assert_eq!(
+        ids(state.apps()),
+        ["f2", "f1", "c", "d", "a1", "a2", "b", "z"]
+    );
+    state.preferences.app_launch_counts.insert("z".into(), 50);
+    assert_eq!(ids(state.apps())[2], "z");
 }

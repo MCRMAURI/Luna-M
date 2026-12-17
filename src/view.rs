@@ -5196,7 +5196,7 @@ fn options(out: &mut Scene, state: &State, assets: &Assets, id: &str, anchor: Op
     let movable = !shortcut
         && !background
         && state.managing_apps()
-        && favorite
+        && (favorite || state.preferences.app_sorting == crate::model::AppSorting::Manual)
         && !state.preferences.hidden.iter().any(|item| item == id);
     let height = if shortcut {
         176.

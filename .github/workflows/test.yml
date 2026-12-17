@@ -1,0 +1,39 @@
+name: Tests
+
+on:
+  push:
+    branches: [luma-m-limpio]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Rust tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - uses: dtolnay/rust-toolchain@1.93.0
+      - name: Install desktop and asset dependencies
+        run: |
+          bash tools/ci-install-deps.sh \
+            libsdl2-dev pkg-config woff2 python3-fonttools libgl1-mesa-dri libegl1 libgles2 xvfb xauth
+      - name: Generate native assets
+        run: pnpm assets
+      - name: Run Rust tests
+        run: cargo test --locked --workspace --all-features

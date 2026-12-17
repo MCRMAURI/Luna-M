@@ -847,6 +847,15 @@ impl State {
             .entry(id.into())
             .or_default();
         *count = count.saturating_add(1);
+        let next = self
+            .preferences
+            .app_launch_seq
+            .values()
+            .copied()
+            .max()
+            .unwrap_or(0)
+            .saturating_add(1);
+        self.preferences.app_launch_seq.insert(id.into(), next);
         self.dirty = true;
         vec![Effect::Save]
     }
@@ -2133,7 +2142,40 @@ impl State {
             return vec![];
         }
         if let Some(id) = self.moving.clone() {
-            let mut ids = self.preferences.favorites(&self.inventory.apps);
+            let favorite_ids = self.preferences.favorites(&self.inventory.apps);
+            if self.preferences.app_sorting == crate::model::AppSorting::Manual
+                && !favorite_ids.contains(&id)
+            {
+                let mut ids: Vec<String> = self
+                    .app_list(false)
+                    .into_iter()
+                    .filter(|app| !favorite_ids.contains(&app.id))
+                    .map(|app| app.id.clone())
+                    .collect();
+                if let Some(index) = ids.iter().position(|item| item == &id) {
+                    let next = match direction {
+                        Direction::Left => index.saturating_sub(1),
+                        Direction::Right => (index + 1).min(ids.len() - 1),
+                        _ => index,
+                    };
+                    if next != index {
+                        ids.swap(index, next);
+                        let rest: Vec<String> = self
+                            .preferences
+                            .app_order
+                            .iter()
+                            .filter(|item| !ids.contains(item))
+                            .cloned()
+                            .collect();
+                        ids.extend(rest);
+                        self.preferences.app_order = ids;
+                        self.dirty = true;
+                        return vec![Effect::Save];
+                    }
+                }
+                return vec![];
+            }
+            let mut ids = favorite_ids;
             let slots: Vec<_> = ids
                 .iter()
                 .enumerate()
@@ -2429,9 +2471,9 @@ impl State {
                         Subpage::TimeFormat
                         | Subpage::Temperature
                         | Subpage::TextRendering
-                        | Subpage::AppSorting
                         | Subpage::AppDrawerStyle,
                     ) => 2,
+                    Some(Subpage::AppSorting) => crate::model::AppSorting::ALL.len(),
                     Some(Subpage::RecentApps) => crate::model::RecentAppsBehavior::ALL.len(),
                     Some(Subpage::WeatherIcons) => crate::model::WeatherIconStyle::ALL.len(),
                     Some(Subpage::InputIcons(_)) => crate::model::INPUT_ICONS.len() + 1,
@@ -4381,9 +4423,12 @@ impl State {
                     }
                     10 => {
                         self.subpage = Some(Subpage::AppSorting);
-                        self.focus = Target::Choice(usize::from(
-                            self.preferences.app_sorting == crate::model::AppSorting::Usage,
-                        ));
+                        self.focus = Target::Choice(
+                            crate::model::AppSorting::ALL
+                                .iter()
+                                .position(|mode| *mode == self.preferences.app_sorting)
+                                .unwrap_or(0),
+                        );
                         self.scroll = 0.;
                         self.animate_panel();
                         return vec![];
@@ -4554,7 +4599,8 @@ impl State {
                             crate::model::AppDrawerStyle::ALL[index.min(1)];
                     }
                     Some(Subpage::AppSorting) => {
-                        self.preferences.app_sorting = crate::model::AppSorting::ALL[index.min(1)];
+                        let modes = crate::model::AppSorting::ALL;
+                        self.preferences.app_sorting = modes[index.min(modes.len() - 1)];
                     }
                     Some(Subpage::RecentApps) => {
                         self.preferences.recent_apps_behavior =
@@ -4652,6 +4698,22 @@ impl State {
                 return vec![Effect::Save];
             }
             Target::MoveApp => {
+                if let Some(Overlay::Options { id, .. }) = &self.overlay
+                    && self.managing_apps()
+                    && self.preferences.app_sorting == crate::model::AppSorting::Manual
+                    && !self.favorite_apps().iter().any(|app| &app.id == id)
+                {
+                    let id = id.clone();
+                    self.overlay = None;
+                    self.panel_started = None;
+                    self.focus = Target::App(id.clone());
+                    self.moving = Some(id);
+                    self.notice = None;
+                    self.pointer = false;
+                    self.pressed = None;
+                    self.dirty = true;
+                    return vec![];
+                }
                 if let Some(Overlay::Options { id, .. }) = &self.overlay
                     && self.managing_apps()
                     && self.favorite_apps().iter().any(|app| &app.id == id)

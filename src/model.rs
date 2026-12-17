@@ -231,15 +231,19 @@ impl AppDrawerStyle {
 pub enum AppSorting {
     #[default]
     Alphabetical,
+    /// Order chosen by the user (`Preferences::app_order`).
+    Manual,
+    /// Smart order from launch counts and recent launches. Saved as `usage` for compatibility.
     Usage,
 }
 
 impl AppSorting {
-    pub const ALL: [Self; 2] = [Self::Alphabetical, Self::Usage];
+    pub const ALL: [Self; 3] = [Self::Alphabetical, Self::Manual, Self::Usage];
 
     pub fn label_key(self) -> &'static str {
         match self {
             Self::Alphabetical => "appSortingAlphabetical",
+            Self::Manual => "appSortingManual",
             Self::Usage => "appSortingUsage",
         }
     }
@@ -507,6 +511,10 @@ pub struct Preferences {
     /// Opt-in TV compatibility mode for physical keyboards that never send native text commits.
     pub keyboard_keycode_text: bool,
     pub app_launch_counts: BTreeMap<String, u64>,
+    /// Launch order: a higher number means launched more recently. Used by automatic sorting.
+    pub app_launch_seq: BTreeMap<String, u64>,
+    /// User-chosen order of the apps that are not favorites, used by manual sorting.
+    pub app_order: Vec<String>,
     pub greeting_position: WidgetPosition,
     pub weather_position: WidgetPosition,
     /// Read-only marker for migrating the short-lived separate-Date draft.
@@ -588,6 +596,8 @@ impl Default for Preferences {
             smooth_drawer_fade: true,
             keyboard_keycode_text: false,
             app_launch_counts: BTreeMap::new(),
+            app_launch_seq: BTreeMap::new(),
+            app_order: Vec::new(),
             greeting_position: HomeWidget::Greeting.default_position(),
             weather_position: HomeWidget::Weather.default_position(),
             legacy_date_position: None,
@@ -803,11 +813,36 @@ impl Preferences {
     }
 
     pub fn app_sort_key<'a>(&self, app: &'a App) -> (std::cmp::Reverse<u64>, String, &'a str) {
-        let count = match self.app_sorting {
+        let first = match self.app_sorting {
             AppSorting::Alphabetical => 0,
-            AppSorting::Usage => self.app_launch_counts.get(&app.id).copied().unwrap_or(0),
+            AppSorting::Manual => {
+                let position = self
+                    .app_order
+                    .iter()
+                    .position(|id| id == &app.id)
+                    .unwrap_or(self.app_order.len());
+                u64::MAX - position as u64
+            }
+            AppSorting::Usage => self.automatic_score(&app.id),
         };
-        (std::cmp::Reverse(count), app.title.to_lowercase(), &app.id)
+        (std::cmp::Reverse(first), app.title.to_lowercase(), &app.id)
+    }
+
+    /// Automatic order: frequent apps first, with a bonus for the ten most recently launched.
+    fn automatic_score(&self, id: &str) -> u64 {
+        let count = self.app_launch_counts.get(id).copied().unwrap_or(0);
+        let seq = self.app_launch_seq.get(id).copied().unwrap_or(0);
+        let recency = if seq == 0 {
+            0
+        } else {
+            let newer = self
+                .app_launch_seq
+                .values()
+                .filter(|other| **other > seq)
+                .count() as u64;
+            10u64.saturating_sub(newer)
+        };
+        count.saturating_mul(2).saturating_add(recency * 3)
     }
 
     pub fn weather_visible(&self) -> bool {
