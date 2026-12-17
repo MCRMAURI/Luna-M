@@ -9278,5 +9278,11 @@
     "ca": "Deixa-ho en blanc per conservar l’URL desat",
     "hu": "A mentett URL megtartásához hagyja üresen",
     "bg": "Оставете празно, за да запазите досегашния URL адрес"
+  },
+  "appDrawerSoloDock": {
+    "en": "Solo Dock",
+    "es": "Solo Dock",
+    "de": "Nur Dock",
+    "pt": "Somente Dock"
   }
 }

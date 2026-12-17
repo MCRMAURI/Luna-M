@@ -1493,8 +1493,10 @@ fn brand_mark(out: &mut Scene, assets: &Assets, app: &App, rect: Rect, language:
 
 fn home(out: &mut Scene, state: &State, assets: &Assets, now: OffsetDateTime) {
     home_widgets(out, state, assets, now);
-    let peek = state.preferences.app_drawer_style == crate::model::AppDrawerStyle::Tvos;
-    if peek || state.drawer_visibility > 0. {
+    let style = state.preferences.app_drawer_style;
+    let peek = style == crate::model::AppDrawerStyle::Tvos;
+    if style != crate::model::AppDrawerStyle::SoloDock
+        && (peek || state.drawer_visibility > 0.) {
         let controls = out.controls.len();
         let start = out.draw.len();
         library_grid(out, state, assets);

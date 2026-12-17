@@ -213,15 +213,17 @@ pub enum AppDrawerStyle {
     #[serde(rename = "tvos")]
     Tvos,
     Minimal,
+    SoloDock,
 }
 
 impl AppDrawerStyle {
-    pub const ALL: [Self; 2] = [Self::Tvos, Self::Minimal];
+    pub const ALL: [Self; 3] = [Self::Tvos, Self::Minimal, Self::SoloDock];
 
     pub fn label_key(self) -> &'static str {
         match self {
             Self::Tvos => "appDrawerTvos",
             Self::Minimal => "appDrawerMinimal",
+            Self::SoloDock => "appDrawerSoloDock",
         }
     }
 }

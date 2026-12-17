@@ -814,6 +814,7 @@ impl State {
             crate::model::AppDrawerStyle::Tvos => 844.,
             // Leave 48 logical pixels below the glass, including its 24px card padding.
             crate::model::AppDrawerStyle::Minimal => 853.6,
+            crate::model::AppDrawerStyle::SoloDock => 844.,
         };
         home_y - (home_y - 164.8) * self.drawer_progress()
     }
@@ -4498,7 +4499,7 @@ impl State {
                     }
                     Some(Subpage::AppDrawerStyle) => {
                         self.preferences.app_drawer_style =
-                            crate::model::AppDrawerStyle::ALL[index.min(1)];
+                            crate::model::AppDrawerStyle::ALL[index.min(2)];
                     }
                     Some(Subpage::AppSorting) => {
                         self.preferences.app_sorting = crate::model::AppSorting::ALL[index.min(1)];

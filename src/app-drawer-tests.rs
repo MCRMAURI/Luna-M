@@ -349,6 +349,7 @@ fn app_drawer_defaults_to_tvos_and_round_trips_both_styles() {
     for (style, value) in [
         (AppDrawerStyle::Tvos, "tvos"),
         (AppDrawerStyle::Minimal, "minimal"),
+        (AppDrawerStyle::SoloDock, "solo_dock"),
     ] {
         let mut preferences = Preferences {
             app_drawer_style: style,
@@ -489,10 +490,11 @@ fn app_drawer_picker_saves_only_on_selection_and_restores_its_parent() {
 }
 
 #[test]
-fn tvos_home_peeks_at_one_noninteractive_app_row_and_minimal_does_not() {
+fn home_drawer_styles_render_expected_preview_rows() {
     for (style, expected_peek, gap) in [
         (AppDrawerStyle::Tvos, 6, 57.6),
         (AppDrawerStyle::Minimal, 0, 48.),
+        (AppDrawerStyle::SoloDock, 0, 57.6),
     ] {
         let mut state = ready();
         state.preferences.app_drawer_style = style;
