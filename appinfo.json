@@ -4,7 +4,7 @@
   "vendor": "Luma",
   "type": "native",
   "main": "luma",
-  "title": "Luma",
+  "title": "Luma M",
   "icon": "app-icon.png",
   "largeIcon": "app-icon-large.png",
   "appDescription": "A remote-first native webOS launcher.",
