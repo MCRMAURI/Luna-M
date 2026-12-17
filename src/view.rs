@@ -1495,8 +1495,7 @@ fn home(out: &mut Scene, state: &State, assets: &Assets, now: OffsetDateTime) {
     home_widgets(out, state, assets, now);
     let style = state.preferences.app_drawer_style;
     let peek = style == crate::model::AppDrawerStyle::Tvos;
-    if style != crate::model::AppDrawerStyle::SoloDock
-        && (peek || state.drawer_visibility > 0.) {
+    if style != crate::model::AppDrawerStyle::SoloDock && (peek || state.drawer_visibility > 0.) {
         let controls = out.controls.len();
         let start = out.draw.len();
         library_grid(out, state, assets);
