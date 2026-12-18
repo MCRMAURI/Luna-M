@@ -58,7 +58,7 @@ fn fractional_wheel_input_scrolls_settings_without_changing_values_or_snapping_b
 
 #[test]
 fn wheel_input_opens_scrolls_and_closes_the_drawer_in_both_styles() {
-    for style in AppDrawerStyle::ALL {
+    for style in AppDrawerStyle::DRAWER {
         // A wheel with no cursor location and a mouse positioned over the dock.
         for pointer in [false, true] {
             let mut state = ready();
