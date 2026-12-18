@@ -3,7 +3,7 @@ use crate::{model::AppDrawerStyle, renderer::Draw, state::Subpage};
 
 #[test]
 fn app_navigation_wraps_in_list_order_and_reveals_both_ends() {
-    for style in AppDrawerStyle::ALL {
+    for style in AppDrawerStyle::DRAWER {
         for (page, dock) in [(0, false), (1, true), (1, false)] {
             let mut state = ready();
             state.preferences.app_drawer_style = style;
@@ -112,7 +112,7 @@ fn app_navigation_with_one_or_no_apps_stays_valid() {
 fn drawer_app_names_default_off_and_toggle_persists_with_compact_layout_restored() {
     let legacy: Preferences = serde_json::from_value(json!({"show_home_names": true})).unwrap();
     assert!(!legacy.show_drawer_app_names);
-    for style in AppDrawerStyle::ALL {
+    for style in AppDrawerStyle::DRAWER {
         let mut state = ready();
         state.preferences.app_drawer_style = style;
         state.preferences.reduced_motion = true;
@@ -161,7 +161,7 @@ fn drawer_app_names_default_off_and_toggle_persists_with_compact_layout_restored
 
 #[test]
 fn selected_drawer_app_name_is_centered_without_changing_card_geometry() {
-    for style in AppDrawerStyle::ALL {
+    for style in AppDrawerStyle::DRAWER {
         for pointer in [false, true] {
             let mut state = ready();
             state.preferences.show_drawer_app_names = true;
@@ -228,7 +228,7 @@ fn selected_drawer_app_name_is_centered_without_changing_card_geometry() {
 
 #[test]
 fn drawer_rows_leave_room_below_selected_app_names() {
-    for style in AppDrawerStyle::ALL {
+    for style in AppDrawerStyle::DRAWER {
         let mut state = ready();
         state.preferences.show_drawer_app_names = true;
         state.preferences.app_drawer_style = style;
@@ -259,7 +259,7 @@ fn drawer_rows_leave_room_below_selected_app_names() {
 
 #[test]
 fn drawer_scroll_reveals_last_app_name_with_bottom_padding() {
-    for style in AppDrawerStyle::ALL {
+    for style in AppDrawerStyle::DRAWER {
         for wheel in [false, true] {
             let mut state = ready();
             state.preferences.show_drawer_app_names = true;
@@ -304,7 +304,7 @@ fn drawer_scroll_reveals_last_app_name_with_bottom_padding() {
 
 #[test]
 fn selected_favorites_and_home_preview_do_not_get_drawer_names() {
-    for style in AppDrawerStyle::ALL {
+    for style in AppDrawerStyle::DRAWER {
         let mut state = ready();
         state.preferences.show_drawer_app_names = true;
         state.preferences.app_drawer_style = style;
@@ -349,6 +349,7 @@ fn app_drawer_defaults_to_tvos_and_round_trips_both_styles() {
     for (style, value) in [
         (AppDrawerStyle::Tvos, "tvos"),
         (AppDrawerStyle::Minimal, "minimal"),
+        (AppDrawerStyle::SoloDock, "solo_dock"),
     ] {
         let mut preferences = Preferences {
             app_drawer_style: style,
@@ -441,7 +442,7 @@ fn app_drawer_picker_saves_only_on_selection_and_restores_its_parent() {
         assert_eq!(state.subpage, Some(Subpage::AppDrawerStyle));
         assert_eq!(state.focus, Target::Choice(0));
         let rendered = scene(&state);
-        for label in ["tvOS", "Minimal"] {
+        for label in ["tvOS", "Minimal", "Solo Dock"] {
             assert!(rendered.draw.iter().any(|draw| matches!(draw,
                 Draw::Text(text, ..) if text == label)));
         }
@@ -474,7 +475,7 @@ fn app_drawer_picker_saves_only_on_selection_and_restores_its_parent() {
         state.activate();
         assert_eq!(state.focus, Target::Choice(1));
         state.navigate(Direction::Down);
-        assert_eq!(state.focus, Target::Choice(0));
+        assert_eq!(state.focus, Target::Choice(2));
         state.navigate(Direction::Left);
         assert_eq!(state.focus, Target::Setting(15));
         assert_eq!(state.preferences.app_drawer_style, AppDrawerStyle::Minimal);
@@ -545,7 +546,7 @@ fn tvos_home_peeks_at_one_noninteractive_app_row_and_minimal_does_not() {
 #[test]
 fn both_app_drawer_styles_share_open_geometry_and_smooth_monotonic_motion() {
     let mut open_geometry = None;
-    for style in AppDrawerStyle::ALL {
+    for style in AppDrawerStyle::DRAWER {
         let mut state = ready();
         state.preferences.app_drawer_style = style;
         state.open(1);
@@ -655,4 +656,33 @@ fn smooth_drawer_fade_toggles_from_the_app_drawer_settings_and_persists() {
     // Older preference files without the field get the smooth fade.
     let legacy: crate::model::Preferences = serde_json::from_str("{}").unwrap();
     assert!(legacy.smooth_drawer_fade);
+}
+
+#[test]
+fn solo_dock_puts_every_visible_app_in_the_dock_and_has_no_drawer() {
+    let mut state = ready();
+    state.preferences.app_drawer_style = AppDrawerStyle::SoloDock;
+    state.preferences.reduced_motion = true;
+    let template = state.inventory.apps[0].clone();
+    for index in 0..20 {
+        let mut app = template.clone();
+        app.id = format!("solo-{index:02}");
+        app.title = format!("Solo {index:02}");
+        state.inventory.apps.push(app);
+    }
+    state.preferences.favorites = Some(vec!["solo-05".into(), "solo-03".into()]);
+    state.preferences.hidden = vec!["solo-19".into()];
+    state.open(0);
+    let dock: Vec<_> = state.dock_apps().iter().map(|app| app.id.clone()).collect();
+    assert!(dock.len() > 6);
+    assert_eq!(&dock[..2], ["solo-05", "solo-03"]);
+    assert!(!dock.contains(&"solo-19".to_string()));
+    assert_eq!(dock.len(), state.inventory.apps.len() - 1);
+    assert!(state.drawer_apps().is_empty());
+    state.open(1);
+    assert_eq!(state.page, Page::Home);
+    assert_eq!(state.dock_y(), 853.6);
+    let loaded: Preferences =
+        serde_json::from_slice(&serde_json::to_vec(&state.preferences).unwrap()).unwrap();
+    assert_eq!(loaded.app_drawer_style, AppDrawerStyle::SoloDock);
 }

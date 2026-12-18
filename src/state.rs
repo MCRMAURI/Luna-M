@@ -762,6 +762,14 @@ impl State {
     }
 
     pub fn open(&mut self, index: usize) {
+        // Solo Dock has no app drawer page, so every route to it ends on Home.
+        let index = if index == 1
+            && self.preferences.app_drawer_style == crate::model::AppDrawerStyle::SoloDock
+        {
+            0
+        } else {
+            index
+        };
         self.stock_search = Default::default();
         self.buttons.model = None;
         self.weather.cancel_search();
@@ -817,7 +825,7 @@ impl State {
             // Leave 57.6px below the glass, with room for the 24px app-row peek.
             crate::model::AppDrawerStyle::Tvos => 844.,
             // Leave 48 logical pixels below the glass, including its 24px card padding.
-            crate::model::AppDrawerStyle::Minimal => 853.6,
+            crate::model::AppDrawerStyle::Minimal | crate::model::AppDrawerStyle::SoloDock => 853.6,
         };
         home_y - (home_y - 164.8) * self.drawer_progress()
     }
@@ -893,6 +901,14 @@ impl State {
 
     /// Backfill the six visible dock slots without changing saved favorites.
     pub fn dock_apps(&self) -> Vec<&App> {
+        if self.preferences.app_drawer_style == crate::model::AppDrawerStyle::SoloDock {
+            // Solo Dock: every visible app lives in the dock, favorites first.
+            return self
+                .app_list(false)
+                .into_iter()
+                .filter(|app| !self.preferences.hidden.contains(&app.id))
+                .collect();
+        }
         let mut apps = self.favorite_apps();
         if apps.len() < HOME_DOCK_SLOTS {
             let mut remaining: Vec<_> = self
@@ -2470,9 +2486,9 @@ impl State {
                     Some(
                         Subpage::TimeFormat
                         | Subpage::Temperature
-                        | Subpage::TextRendering
-                        | Subpage::AppDrawerStyle,
+                        | Subpage::TextRendering,
                     ) => 2,
+                    Some(Subpage::AppDrawerStyle) => crate::model::AppDrawerStyle::ALL.len(),
                     Some(Subpage::AppSorting) => crate::model::AppSorting::ALL.len(),
                     Some(Subpage::RecentApps) => crate::model::RecentAppsBehavior::ALL.len(),
                     Some(Subpage::WeatherIcons) => crate::model::WeatherIconStyle::ALL.len(),
@@ -4413,10 +4429,12 @@ impl State {
                     }
                     15 => {
                         self.subpage = Some(Subpage::AppDrawerStyle);
-                        self.focus = Target::Choice(usize::from(
-                            self.preferences.app_drawer_style
-                                == crate::model::AppDrawerStyle::Minimal,
-                        ));
+                        self.focus = Target::Choice(
+                            crate::model::AppDrawerStyle::ALL
+                                .iter()
+                                .position(|style| *style == self.preferences.app_drawer_style)
+                                .unwrap_or(0),
+                        );
                         self.scroll = 0.;
                         self.panel_started = (!self.preferences.reduced_motion).then(Instant::now);
                         return vec![];
@@ -4595,8 +4613,8 @@ impl State {
                             .edit_weather(self.active_weather, |config| config.icons = *style);
                     }
                     Some(Subpage::AppDrawerStyle) => {
-                        self.preferences.app_drawer_style =
-                            crate::model::AppDrawerStyle::ALL[index.min(1)];
+                        let styles = crate::model::AppDrawerStyle::ALL;
+                        self.preferences.app_drawer_style = styles[index.min(styles.len() - 1)];
                     }
                     Some(Subpage::AppSorting) => {
                         let modes = crate::model::AppSorting::ALL;
