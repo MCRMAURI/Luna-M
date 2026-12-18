@@ -27,6 +27,7 @@ mod luna;
 mod markets;
 mod model;
 mod platform;
+mod pin_prompt;
 mod preload;
 mod raster;
 mod recents;

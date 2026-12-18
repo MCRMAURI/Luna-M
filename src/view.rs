@@ -948,6 +948,11 @@ fn scene_ltr(state: &State, assets: &Assets, now: OffsetDateTime) -> Scene {
             out.modal = parent_modal;
         }
     }
+    if state.pin_prompt.is_some() {
+        out.controls.clear();
+        out.shape(Rect::new(0., 0., 1920., 1080.), 0., c(0x080b12, 0.82));
+        pin_view::draw(&mut out, state);
+    }
     if let Some((notice, _)) = &state.notice {
         toast(&mut out, state, assets, notice);
     }
@@ -3637,6 +3642,24 @@ fn settings_content(out: &mut Scene, state: &State, assets: &Assets, now: Offset
                             } else {
                                 "stateOff"
                             }),
+                            false,
+                        ),
+                        (
+                            crate::pin_prompt::PIN_SETTING,
+                            "pinLock",
+                            "settings",
+                            language.t(if state.preferences.pin_enabled() {
+                                "stateOn"
+                            } else {
+                                "stateOff"
+                            }),
+                            true,
+                        ),
+                        (
+                            crate::pin_prompt::PIN_DISABLE_SETTING,
+                            "pinDisable",
+                            "settings",
+                            "",
                             false,
                         ),
                     ]
@@ -6404,3 +6427,6 @@ mod tests {
         }
     }
 }
+
+#[path = "pin-view.rs"]
+mod pin_view;

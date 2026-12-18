@@ -10184,4 +10184,69 @@
     "bg": "Оставете празно, за да запазите досегашния URL адрес",
     "he": "השאירו ריק כדי לשמור על הכתובת הקיימת"
   }
+,
+  "pinEnter": {
+    "en": "Enter PIN",
+    "es": "Introduce el PIN"
+  },
+  "pinCurrent": {
+    "en": "Enter current PIN",
+    "es": "Introduce el PIN actual"
+  },
+  "pinNew": {
+    "en": "Choose a new PIN",
+    "es": "Elige un PIN nuevo"
+  },
+  "pinConfirm": {
+    "en": "Repeat the new PIN",
+    "es": "Repite el PIN nuevo"
+  },
+  "pinMasterNew": {
+    "en": "Choose a master PIN",
+    "es": "Elige un PIN maestro"
+  },
+  "pinMasterConfirm": {
+    "en": "Repeat the master PIN",
+    "es": "Repite el PIN maestro"
+  },
+  "pinMasterEnter": {
+    "en": "Enter master PIN",
+    "es": "Introduce el PIN maestro"
+  },
+  "pinWrong": {
+    "en": "Wrong PIN",
+    "es": "PIN incorrecto"
+  },
+  "pinMismatch": {
+    "en": "The PINs do not match",
+    "es": "Los PIN no coinciden"
+  },
+  "pinSame": {
+    "en": "The master PIN must differ from the personal PIN",
+    "es": "El PIN maestro debe ser distinto del personal"
+  },
+  "pinForgot": {
+    "en": "Forgot PIN?",
+    "es": "¿Olvidaste el PIN?"
+  },
+  "pinLock": {
+    "en": "PIN lock",
+    "es": "Bloqueo con PIN"
+  },
+  "pinDisable": {
+    "en": "Turn off PIN lock",
+    "es": "Desactivar bloqueo con PIN"
+  },
+  "pinSaved": {
+    "en": "PIN saved",
+    "es": "PIN guardado"
+  },
+  "pinDisabled": {
+    "en": "PIN lock turned off",
+    "es": "Bloqueo con PIN desactivado"
+  },
+  "pinReset": {
+    "en": "PIN reset",
+    "es": "PIN restablecido"
+  }
 }

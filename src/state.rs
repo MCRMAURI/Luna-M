@@ -334,6 +334,12 @@ pub const KEYS: [&str; 40] = [
 ];
 
 pub struct State {
+    /// On-screen PIN keypad, when it is showing.
+    pub pin_prompt: Option<crate::pin_prompt::PinPrompt>,
+    /// The PIN was accepted for the settings pages; only counts while they are open.
+    pub pin_settings_unlocked: bool,
+    /// Lets one PIN-protected action run again right after the PIN was accepted.
+    pub pin_token: bool,
     pub widget_position_cell: usize,
     pub active_weather: HomeWidget,
     pub extra_weather: Vec<weather::Weather>,
@@ -431,6 +437,9 @@ impl State {
             input_status_visibility: std::collections::BTreeMap::new(),
             overlay: None,
             moving: None,
+            pin_prompt: None,
+            pin_settings_unlocked: false,
+            pin_token: false,
             loading: false,
             reload_artwork: false,
             reset_icon_cache: false,
@@ -762,6 +771,10 @@ impl State {
     }
 
     pub fn open(&mut self, index: usize) {
+        self.pin_prompt = None;
+        if index == 2 && !self.pin_allows(crate::pin_prompt::Pending::OpenSettings) {
+            return;
+        }
         // Solo Dock has no app drawer page, so every route to it ends on Home.
         let index = if index == 1
             && self.preferences.app_drawer_style == crate::model::AppDrawerStyle::SoloDock
@@ -2928,7 +2941,10 @@ impl State {
     }
 
     pub fn options(&mut self) {
-        if self.overlay.is_some() || self.moving.is_some() {
+        if self.overlay.is_some() || self.moving.is_some() || self.pin_prompt.is_some() {
+            return;
+        }
+        if !self.pin_allows(crate::pin_prompt::Pending::Options) {
             return;
         }
         if let Target::Background(index) = self.focus {
@@ -3137,6 +3153,9 @@ impl State {
     }
 
     pub fn hold(&mut self) {
+        if self.pin_prompt.is_some() {
+            return;
+        }
         if self.page == Page::Home && self.overlay.is_none() {
             if let Target::App(id) = &self.focus
                 && self
@@ -3144,7 +3163,11 @@ impl State {
                     .favorites(&self.inventory.apps)
                     .contains(id)
             {
-                self.moving = Some(id.clone());
+                let id = id.clone();
+                if !self.pin_allows(crate::pin_prompt::Pending::Hold) {
+                    return;
+                }
+                self.moving = Some(id);
                 self.notice = None;
                 self.dirty = true;
             }
@@ -3878,6 +3901,12 @@ impl State {
     }
 
     pub fn activate(&mut self) -> Vec<Effect> {
+        if self.pin_prompt.is_some() {
+            return self.pin_activate();
+        }
+        if let Some(effects) = self.pin_guard_activation() {
+            return effects;
+        }
         if self.recents_open() {
             use crate::recents::Command;
             return match self.focus.clone() {
@@ -4413,6 +4442,22 @@ impl State {
                         self.animate_panel();
                         return vec![];
                     }
+                    crate::pin_prompt::PIN_SETTING => {
+                        use crate::pin_prompt::{Flow, Stage};
+                        if self.preferences.pin_enabled() {
+                            self.start_pin_prompt(Flow::Change, Stage::Current);
+                        } else {
+                            self.start_pin_prompt(Flow::Setup, Stage::New);
+                        }
+                        return vec![];
+                    }
+                    crate::pin_prompt::PIN_DISABLE_SETTING => {
+                        use crate::pin_prompt::{Flow, Stage};
+                        if self.preferences.pin_enabled() {
+                            self.start_pin_prompt(Flow::Disable, Stage::Current);
+                        }
+                        return vec![];
+                    }
                     14 => {
                         self.preferences.show_drawer_app_names =
                             !self.preferences.show_drawer_app_names
@@ -4878,6 +4923,10 @@ impl State {
     }
 
     pub fn back(&mut self) -> Vec<Effect> {
+        if self.pin_prompt.is_some() {
+            self.close_pin_prompt();
+            return vec![];
+        }
         self.pointer = false;
         self.dirty = true;
         if self.moving.take().is_some() {
@@ -5000,3 +5049,6 @@ impl State {
         vec![]
     }
 }
+
+#[path = "pin-state.rs"]
+mod pin_state;

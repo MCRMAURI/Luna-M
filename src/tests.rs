@@ -35,6 +35,9 @@ mod app_sorting_tests;
 #[path = "app-drawer-tests.rs"]
 mod app_drawer_tests;
 
+#[path = "pin-tests.rs"]
+mod pin_tests;
+
 #[path = "scroll-input-tests.rs"]
 mod scroll_input_tests;
 
