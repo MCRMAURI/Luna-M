@@ -521,6 +521,12 @@ pub struct Preferences {
     pub app_launch_seq: BTreeMap<String, u64>,
     /// User-chosen order of the apps that are not favorites, used by manual sorting.
     pub app_order: Vec<String>,
+    /// Salted hash of the personal PIN that protects the settings; `None` means no PIN.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pin_personal: Option<crate::pin::PinHash>,
+    /// Salted hash of the master PIN, which can only reset a forgotten personal PIN.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pin_master: Option<crate::pin::PinHash>,
     pub greeting_position: WidgetPosition,
     pub weather_position: WidgetPosition,
     /// Read-only marker for migrating the short-lived separate-Date draft.
@@ -604,6 +610,8 @@ impl Default for Preferences {
             app_launch_counts: BTreeMap::new(),
             app_launch_seq: BTreeMap::new(),
             app_order: Vec::new(),
+            pin_personal: None,
+            pin_master: None,
             greeting_position: HomeWidget::Greeting.default_position(),
             weather_position: HomeWidget::Weather.default_position(),
             legacy_date_position: None,
@@ -1075,6 +1083,7 @@ impl Preferences {
     }
 
     pub fn sanitize(&mut self) {
+        self.sanitize_pin();
         if self.weather_style == WeatherStyle::NoIcon {
             self.weather_style = WeatherStyle::Standard;
             self.weather_icons = WeatherIconStyle::None;
