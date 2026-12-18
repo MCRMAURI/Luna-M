@@ -436,7 +436,7 @@ fn app_drawer_picker_saves_only_on_selection_and_restores_its_parent() {
                     _ => None,
                 })
                 .collect::<Vec<_>>(),
-            [15, 10, 14, crate::state::SMOOTH_DRAWER_FADE_SETTING]
+            [15, 10, 14, crate::state::SMOOTH_DRAWER_FADE_SETTING, crate::pin_prompt::PIN_SETTING, crate::pin_prompt::PIN_DISABLE_SETTING]
         );
         assert!(state.activate().is_empty());
         assert_eq!(state.subpage, Some(Subpage::AppDrawerStyle));
